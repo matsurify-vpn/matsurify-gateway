@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Matsurify Gateway</title><link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+</head><body>
+<header><nav><strong dir="ltr"><img src="mark.svg" width="36" height="36" alt="">Matsurify <span>Gateway</span></strong>
+<div class="tools"><button id="lang">فارسی</button><button id="alerts" hidden data-t="alerts"></button><button id="out" hidden data-t="logout"></button></div></nav></header>
+<main>
+<form id="login" hidden class="box small"><h1 data-t="login"></h1>
+<label><span data-t="user"></span><input name="Username" autocomplete="username" required></label>
+<label><span data-t="password"></span><input name="Password" type="password" autocomplete="current-password" required></label>
+<button class="primary" data-t="login"></button></form>
+<section id="dashboard" hidden>
+<div class="row heading"><div><h1 data-t="title"></h1><small id="updated"></small></div>
+<div class="tools"><button id="refresh" data-t="refresh"></button><button class="primary" id="check" data-t="ping"></button></div></div>
+<div class="summary">
+<article class="route">
+<svg class="flight" viewBox="0 0 320 210" fill="none" aria-hidden="true">
+<g stroke="#86c7ff" opacity=".28"><circle cx="238" cy="106" r="52"/><circle cx="238" cy="106" r="89"/><circle cx="238" cy="106" r="128"/><circle cx="238" cy="106" r="167"/></g>
+<path d="M-20 177C54 189 172 195 225 112" stroke="#9cdbff" stroke-width="2" stroke-dasharray="5 6"/><path d="M183 91 286 56l-30 98-21-35-27 21 5-33Z" fill="#7fc4ff"/><path fill="#fff" d="m183 91 103-35-73 51Zm43 21 60-56-30 98Z"/><path fill="#4590ec" d="m208 140 18-28 9 7Z"/></svg>
+<div class="status" id="badge"></div><h2 id="active" dir="auto"></h2><div id="metrics"></div>
+<button id="rule"></button></article>
+<article class="box quota"><div class="row"><h3 data-t="subscription"></h3><button class="text" id="edit" data-t="edit"></button></div>
+<h2 id="left"></h2><progress max="100" value="0" aria-label="Quota"></progress>
+<div class="row"><small id="total"></small><small id="expiry"></small></div>
+<a href="https://t.me/Matsurify_Bot" target="_blank" rel="noopener noreferrer" data-t="buy"></a></article></div>
+<div class="box proxies"><div>HTTP <button id="http" dir="ltr"></button></div><div>SOCKS5 <button id="socks" dir="ltr"></button></div><small id="auth"></small></div>
+<section class="box list"><div class="row"><h3><span data-t="nodes"></span> <small dir="ltr" id="count"></small></h3><small id="skipped"></small></div>
+<div class="scroll"><table><thead><tr><th data-t="name"></th><th data-t="protocol"></th><th data-t="status"></th><th data-t="latency"></th><th data-t="speed"></th><th data-t="route"></th></tr></thead><tbody id="nodes"></tbody></table></div>
+<p id="empty"></p></section>
+<section class="box events"><h3 data-t="log"></h3><div id="events"></div></section>
+<footer id="version"></footer></section>
+</main>
+<dialog id="modal"><form id="form"><div class="row"><h2 id="dialogTitle"></h2><button type="button" id="close" aria-label="Close">×</button></div>
+<section id="linkForm">
+<label><span data-t="link"></span><input type="url" name="Link" placeholder="https://sub.matsurify.com/…" dir="ltr" autocomplete="off"></label>
+<small data-t="privacy"></small>
+<label><input name="remove" type="checkbox"> <span data-t="remove"></span></label>
+</section>
+<section id="ruleForm">
+<label><span data-t="policy"></span><select name="Mode"></select></label>
+<label id="countries"><span data-t="locations"></span><input name="Locations" dir="ltr" placeholder="DE, NL, TR"><small id="available"></small></label>
+<label id="pinned"><span data-t="node"></span><select name="Pinned"></select></label>
+<p id="hint"></p></section>
+<section id="alertForm">
+<small id="channels"></small>
+<label>Telegram bot token<input name="TelegramToken" type="password" autocomplete="new-password" dir="ltr"></label>
+<label>Telegram chat ID<input name="ChatID" dir="ltr"></label>
+<label>Webhook (HTTPS)<input name="Webhook" type="password" autocomplete="new-password" dir="ltr"></label>
+<small data-t="keep"></small>
+<label><input name="removeBot" type="checkbox"> <span data-t="removeBot"></span></label>
+<label><input name="removeHook" type="checkbox"> <span data-t="removeHook"></span></label>
+<button type="button" id="test" data-t="test"></button>
+</section>
+<button class="primary save" data-t="save"></button><p id="error" role="alert"></p></form></dialog>
+<div id="toast" role="status" hidden></div></body></html>

@@ -1,0 +1,90 @@
+name: Test and release
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: |
+          go mod verify
+          go vet ./...
+          scripts/xray.sh amd64 "$RUNNER_TEMP/core"
+          TEST_XRAY="$RUNNER_TEMP/core/xray" go test -race ./...
+          node --check web/app.js
+          docker compose config --quiet
+          shellcheck -s sh scripts/*.sh install.sh
+
+  package:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        cpu: [amd64, arm64, armv7, '386', riscv64]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - env:
+          VERSION: ${{ github.ref_name }}
+        run: scripts/build.sh "${{ matrix.cpu }}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-${{ matrix.cpu }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  image:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64,linux/arm/v7
+          build-args: VERSION=${{ github.ref_name }}
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}:${{ github.ref_name }}
+            ghcr.io/${{ github.repository }}:latest
+
+  release:
+    needs: [image, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: linux-*
+          merge-multiple: true
+          path: dist
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp install.sh deploy/kubernetes.yaml compose.yaml dist/
+          (cd dist && sha256sum *.tar.gz install.sh kubernetes.yaml compose.yaml > SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes dist/*

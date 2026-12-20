@@ -1,0 +1,4 @@
+Matsurify Gateway is MIT licensed. Xray-core is distributed unmodified
+under its own license (MPL-2.0), included in release packages as LICENSE.xray.
+Corresponding Xray source: https://github.com/XTLS/Xray-core/tree/v26.11.9
+Third-party notices for the Go dependencies are in licenses/.

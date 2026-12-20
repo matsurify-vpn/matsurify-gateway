@@ -1,0 +1,68 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: matsurify-gateway
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 64Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: matsurify-gateway
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {app: matsurify-gateway}
+  template:
+    metadata:
+      labels: {app: matsurify-gateway}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gateway
+          image: ghcr.io/matsurify-vpn/matsurify-gateway:latest
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 20m
+              memory: 48Mi
+          envFrom:
+            - secretRef:
+                name: matsurify-gateway-env
+                optional: true
+          readinessProbe:
+            tcpSocket: {port: 1080}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: matsurify-gateway
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: matsurify-gateway
+spec:
+  selector: {app: matsurify-gateway}
+  ports:
+    - {name: panel, port: 9090}
+    - {name: http, port: 8080}
+    - {name: socks, port: 1080}

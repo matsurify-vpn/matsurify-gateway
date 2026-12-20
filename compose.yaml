@@ -1,0 +1,24 @@
+services:
+  gateway:
+    image: ghcr.io/matsurify-vpn/matsurify-gateway:latest
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9090:9090"
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:1080:1080"
+    volumes:
+      - gateway:/data
+    environment:
+      SUB_URL: ${SUB_URL:-}
+      MODE: ${MODE:-fastest}
+      LOCATIONS: ${LOCATIONS:-}
+      WEB_ENABLED: ${WEB_ENABLED:-true}
+      TELEGRAM_TOKEN: ${TELEGRAM_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      WEBHOOK_URL: ${WEBHOOK_URL:-}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+volumes:
+  gateway:

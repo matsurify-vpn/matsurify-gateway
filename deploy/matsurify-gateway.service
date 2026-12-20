@@ -1,0 +1,28 @@
+[Unit]
+Description=Matsurify Gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=matsurify-gateway
+Group=matsurify-gateway
+StateDirectory=matsurify-gateway
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/matsurify-gateway
+Environment=PRINT_ACCESS=false DATA_DIR=/var/lib/matsurify-gateway XRAY_BIN=/opt/matsurify-gateway/xray
+EnvironmentFile=/etc/matsurify-gateway.env
+ExecStart=/opt/matsurify-gateway/matsurify-gateway
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+UMask=0077
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+
+[Install]
+WantedBy=multi-user.target
