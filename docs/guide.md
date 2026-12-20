@@ -4,7 +4,19 @@
 
 [Offline](#offline-installation) · [Docker](#docker) · [Kubernetes](#kubernetes) · [Configuration](#configuration) · [HTTPS](#domain-and-https)
 
-Pick one installation method. Once it is running, return to step 2 of the [quick start](../README.md).
+Pick one installation method. Return to the [quick start](../README.md) to test the one-line install. With manual Docker, standalone or Kubernetes, add the subscription in the panel.
+
+## Install without the panel
+
+For unattended installs, put one subscription URL in `/root/sub.url` with permissions 0600. The installer reads that file and saves the URL in Gateway settings. You manage the original input file.
+
+```sh
+curl -fsSL https://github.com/matsurify-vpn/matsurify-gateway/releases/latest/download/install.sh | sudo env SUB_URL_FILE=/root/sub.url sh
+```
+
+To disable the panel set `WEB_ENABLED=false` in `/etc/matsurify-gateway.env`. Run `sudo matsurify restart` for native installs. For managed Docker installs rerun the installer with `--docker` and omit `--ask`. Clearing a subscription while the panel is disabled pauses the gateway until `sudo matsurify set-link`.
+
+Omit `--ask` to install without a link. Rerunning the same installation method without specifying a replacement link upgrades Gateway and preserves your settings. The installer manages storage paths. Use standalone mode for a custom `DATA_DIR`.
 
 ## Offline installation
 
@@ -19,7 +31,7 @@ If GitHub is inaccessible on the destination server, download the matching archi
 | riscv64 | riscv64 |
 
 ```sh
-sudo env OFFLINE_DIR="$PWD" sh ./install.sh
+sudo env OFFLINE_DIR="$PWD" sh ./install.sh --ask
 ```
 
 Alternatively, run without root, systemd or containers from a private writable directory. Adjust the archive name for your CPU.
@@ -32,10 +44,31 @@ The adjacent Xray binary is discovered automatically. State lives under `./data`
 
 ## Docker
 
+The one-line `--docker` installation uses the local system Docker daemon on Linux with systemd. It uses host networking with loopback listeners. Docker starts at boot and the `matsurify-gateway-data` volume persists across restarts.
+
+For an offline installation, prepare an image on a connected machine with the same CPU architecture.
+
+```sh
+docker pull ghcr.io/matsurify-vpn/matsurify-gateway:v0.2.0
+docker save ghcr.io/matsurify-vpn/matsurify-gateway:v0.2.0 | gzip > gateway.tar.gz
+```
+
+Copy it and the matching release’s `install.sh` to the server and run these commands.
+
+```sh
+sudo docker load -i gateway.tar.gz
+sudo env GATEWAY_IMAGE=ghcr.io/matsurify-vpn/matsurify-gateway:v0.2.0 sh install.sh --docker --ask
+```
+
+### Manual Docker or Compose
+
+These alternatives do not install the `matsurify` host command. On systemd hosts run `sudo systemctl enable --now docker` for startup at boot. To remove the manual container use `docker rm -f matsurify`. For Compose use `docker compose down`. Both retain stored data. Deleting the volume with `docker volume rm matsurify-data` or `docker compose down -v` is permanent.
+
+
 Run this on the Docker host. It prints two sets of credentials. Use the panel login in your browser and the proxy login in your apps. Named storage keeps your settings across restarts.
 
 ```sh
-docker run -d --name matsurify --restart unless-stopped --read-only \
+docker run -d --name matsurify --restart always --read-only \
   -v matsurify-data:/data \
   -p 127.0.0.1:9090:9090 \
   -p 127.0.0.1:8080:8080 \
@@ -64,7 +97,7 @@ Keep port-forward running. The manifest uses one replica, a 64 MiB PVC, a Cluste
 <a id="auth"></a>
 ## When the proxy asks for a password
 
-Docker and Kubernetes generate two sets of credentials. Use **Proxy user** and **Proxy password** in your apps. To see them again, run the command for your setup.
+Manual Docker, Compose and Kubernetes generate two sets of credentials. Use **Proxy user** and **Proxy password** in your apps. To see them again, run the command for your setup.
 
 ```sh
 # Docker
@@ -92,7 +125,7 @@ unset proxy_user proxy_pass
 
 For the [JavaScript example](../examples/proxy.mjs), replace `python3 check.py` with `node proxy.mjs`. If you chose a custom password with special characters like `@`, URL-encode it first.
 
-**Running your app in another container?** Inside a container, `127.0.0.1` points to that container. Use `gateway:8080` on the same Compose network or `matsurify-gateway:8080` in the same Kubernetes namespace. Keep proxy passwords out of your code and Git.
+**Running your app in another container?** Inside a container, `127.0.0.1` points to that container. On Linux, apps already using `--network host` can reach the one-line install at `127.0.0.1:8080`. Host networking removes network isolation. Use `gateway:8080` on the same Compose network or `matsurify-gateway:8080` in the same Kubernetes namespace. Keep proxy passwords out of your code and Git.
 
 ## Routing, quota and alerts
 
@@ -140,23 +173,25 @@ WEB_PORT=443
 AUTO_TLS=true
 ```
 
-Restart and use the domain with the original random path. In Docker, publish host 443 to container 9090, keep `WEB_PORT=9090` and use the external port in your browser. For existing certificates, disable automatic TLS and supply readable absolute paths to `TLS_CERT` and `TLS_KEY`, then restart after renewal. Keep plain HTTP on loopback or behind a trusted TLS terminator. Panel TLS does not encrypt proxy authentication. Use SSH, a private network and firewall rules for remote proxies.
+Restart and use the domain with the original random path. In manual Docker, publish host 443 to container 9090, keep `WEB_PORT=9090` and use the external port in your browser. For existing certificates, disable automatic TLS and supply readable absolute paths to `TLS_CERT` and `TLS_KEY`, then restart after renewal. Keep plain HTTP on loopback or behind a trusted TLS terminator. Panel TLS does not encrypt proxy authentication. Use SSH, a private network and firewall rules for remote proxies.
 
 ## Operations
 
+Use these commands for the one-line install. See [removal options](../README.md#remove). A purge removes the managed configuration and data. The disabled service account or cached Docker image remains.
+
 ```sh
-sudo systemctl status matsurify-gateway
-sudo journalctl -u matsurify-gateway -f
-sudo systemctl restart matsurify-gateway
-sudo cat /var/lib/matsurify-gateway/credentials.json
+sudo matsurify status
+sudo matsurify credentials
+sudo matsurify restart
+sudo matsurify logs
 ```
 
-The service reads `/etc/matsurify-gateway.env`. The credentials file also contains reserved proxy credentials. Explicit environment credentials take precedence. Rerun the installer to upgrade without overwriting existing state or configuration. To remove the service, stop and disable it with `sudo systemctl disable --now matsurify-gateway`, remove its unit from `/etc/systemd/system/` and binaries from `/opt/matsurify-gateway/`, then run `sudo systemctl daemon-reload`. Keep state and configuration until you no longer need them.
+Change `HTTP_PORT` in `/etc/matsurify-gateway.env`. Run `sudo matsurify restart` for native installs or rerun the Docker installer. Reapply persistent APT or Docker proxy settings after changing the port. If you enable custom proxy authentication, supply credentials in the client. The automatic APT and Docker settings assume the default local proxy without authentication.
 
 If no server becomes active, check the event log, expiry, server clock, DNS, access to the subscription host and probe URL, and strict routing rules. A host blocked from the default probe can use its own reliable 204 endpoint. For small machines try `WORKERS=2` and `CHECK_INTERVAL=2m`. Actual memory usage depends on connections and profile count.
 
 ## Development and releases
 
-Use Go 1.26.12 or newer, curl, unzip and sha256sum. Run `go test -race ./...` with `TEST_XRAY` set to an absolute Xray executable for local VLESS integration tests. Run `VERSION=v0.1.0 scripts/package-all.sh` to create the five bundles and checksums. The [workflow](../.github/workflows/release.yml) tests pushes and pull requests. A version tag such as `v0.1.0` builds the archives, publishes a three-platform GHCR image and creates a GitHub Release. The GHCR image is public.
+Use Go 1.26.12 or newer, curl, unzip and sha256sum. Run `go test -race ./...` with `TEST_XRAY` set to an absolute Xray executable for local VLESS integration tests. Run `VERSION=v0.2.0 scripts/package-all.sh` to create the five bundles and checksums. The [workflow](../.github/workflows/release.yml) tests pushes and pull requests. A version tag such as `v0.2.0` builds the archives, publishes a three-platform GHCR image and creates a GitHub Release. The GHCR image is public.
 
 Gateway code is [MIT](../LICENSE). The bundled unmodified Xray-core binary has its own license and [source](https://github.com/XTLS/Xray-core/tree/v26.11.9). See [NOTICE](../NOTICE).

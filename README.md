@@ -1,79 +1,172 @@
-# Matsurify Gateway
+# Matsurify Gateway for Linux servers
 
-[English](README.md) · [فارسی](README.fa.md) · [Downloads](https://github.com/matsurify-vpn/matsurify-gateway/releases/latest) · [Offline install](docs/guide.md#offline-installation) · [Docker](docs/guide.md#docker) · [Kubernetes](docs/guide.md#kubernetes)
+[English](README.md) · [فارسی](README.fa.md) · [Downloads](https://github.com/matsurify-vpn/matsurify-gateway/releases/latest) · [Offline install](docs/guide.md#offline-installation) · [Kubernetes](docs/guide.md#kubernetes)
 
-Add your Matsurify subscription once. Gateway tests the servers, chooses a working route and gives your apps a local HTTP or SOCKS5 proxy. Your apps keep using the same address when Gateway switches servers.
+If a server in Iran can’t reach a package repository, Docker image or API, use a Matsurify subscription to route requests from that server. Install once, paste your subscription and put `matsurify run` before a command. Other processes keep their existing network settings.
 
-**Already installed?** Jump to [Python](#python), [JavaScript](#javascript), [Go](#go) or [app settings](#apps).
+[APT and Docker](#packages) · [Flutter](#flutter) · [Python](#python) · [JavaScript](#javascript) · [Go](#go) · [Change or remove](#remove) · [Panel](#panel)
 
-## 1. Install on Linux
+## 1. Install with one command
 
-Use the copy button to copy the full command. Run it in your **server terminal**. It works on Linux systems with `systemd`, such as Debian and Ubuntu. You need `curl` and `sudo`. [Read the installer](install.sh)
-
-```sh
-curl -fsSL https://github.com/matsurify-vpn/matsurify-gateway/releases/latest/download/install.sh | sudo sh
-```
-
-Save the last three lines of the installer output somewhere private. You’ll use the full `Panel` URL, `Username` and `Password` to sign in. The screenshot uses a sample path and username and hides the password.
-
-![Installer output on Debian and a check that the service is active](docs/terminal-install.png)
-
-## 2. Open the panel
-
-**Using a browser on the same machine?** Open the full `Panel` URL, including its random path and trailing slash.
-
-**Using a remote server?** Open a new terminal **on your laptop**. Replace `user@server` with your SSH login, for example `ali@203.0.113.10`.
+Run this **on the server**. Use Debian or Ubuntu with `systemd`, `curl` and `sudo`. [Read the installer](install.sh)
 
 ```sh
-ssh -N -L 9090:127.0.0.1:9090 -L 8080:127.0.0.1:8080 -L 1080:127.0.0.1:1080 user@server
+curl -fsSL https://github.com/matsurify-vpn/matsurify-gateway/releases/latest/download/install.sh | sudo sh -s -- --ask
 ```
 
-The terminal may stay blank after you sign in. Leave it open. It connects your laptop to the panel and both proxies over SSH. Open the original `Panel` URL in your laptop’s browser, keeping `127.0.0.1` in the address.
+At the `Matsurify subscription URL` prompt, paste the link from [@Matsurify_Bot](https://t.me/Matsurify_Bot) and press Enter. Input stays hidden. Only links matching `https://sub.matsurify.com/<token>` work. The installer creates a system service and enables automatic startup after reboot.
 
-## 3. Add your subscription
+Save the panel credentials privately. You can do everything below from the server terminal. If GitHub is unreachable, use the [offline install](docs/guide.md#offline-installation).
 
-1. Sign in with the username and password from step 1.
-2. Under **Subscription**, click **Manage**. Paste your link from [@Matsurify_Bot](https://t.me/Matsurify_Bot) and click **Save changes**. Only `https://sub.matsurify.com/<token>` links work. Use your own link in place of the demo.
+![Debian installation and automatic startup with credentials hidden](docs/terminal-install.png)
 
-<p>
-  <img src="docs/login-en.png" width="46%" alt="Sign in with the generated username and password">
-  <img src="docs/subscription-en.png" width="46%" alt="Paste a Matsurify subscription URL and save changes">
-</p>
+<details>
+<summary>I already have Docker and want Gateway in a container</summary>
 
-When a server shows **Active**, you’re ready. In this example, Frankfurt handles requests and Amsterdam is available as a backup. The panel screenshots use sample data.
+Use this command instead of the native install. If you need Docker itself, see the next section.
 
-![Dashboard showing the active server, remaining data, latency and speed tests](docs/dashboard-en.png)
+```sh
+curl -fsSL https://github.com/matsurify-vpn/matsurify-gateway/releases/latest/download/install.sh | sudo sh -s -- --docker --ask
+```
 
-## 4. Send your first request
+This enables Docker at boot and creates a container with `--restart=always` and persistent storage. The proxy and panel listen on the server’s `127.0.0.1`. The first pull requires access to GHCR. You can also [transfer the image offline](docs/guide.md#docker).
 
-Run these commands on the server or in a **second terminal** on your connected laptop. The first uses HTTP and the second uses SOCKS5. Two `200` responses mean the test site answered through both proxies.
+</details>
+
+## 2. Check the connection
+
+Give Gateway a few seconds to choose a route. Then run this on the server.
+
+```sh
+matsurify test
+```
+
+`HTTP 200` means the test site answered through the proxy. Each destination can have different access limits depending on the selected country. If the check fails, run `sudo matsurify logs`. Press `Ctrl+C` to leave the logs.
+
+## 3. Run a command through the proxy
+
+```sh
+matsurify run curl -I https://example.com
+matsurify run git clone https://github.com/octocat/Hello-World.git
+matsurify run python3 -m pip install requests
+matsurify run npm install axios
+```
+
+This works with tools that read `HTTP_PROXY` and `HTTPS_PROXY`. The setting ends when the command exits. Omit `matsurify run` for a normal request. Activate your project’s virtual environment before installing Python packages.
+
+<details>
+<summary>How can I keep one of my own services on the proxy?</summary>
+
+If your app reads proxy environment variables, start it with `matsurify run`. For example, change the existing startup line in a Python app’s systemd unit using your own executable and script paths.
+
+```ini
+ExecStart=/usr/local/bin/matsurify run /srv/myapp/.venv/bin/python /srv/myapp/app.py
+```
+
+Run `sudo systemctl daemon-reload` and `sudo systemctl restart myapp` with your own service name. To undo, remove the `/usr/local/bin/matsurify run` prefix and repeat both commands. Undo this change before uninstalling Gateway.
+
+</details>
+
+<a id="packages"></a>
+## Install packages and Docker with APT
+
+To install one package through the proxy on Ubuntu or Debian, run these two commands.
+
+```sh
+sudo matsurify run apt-get update
+sudo matsurify run apt-get install -y jq
+```
+
+To install **Docker itself** from the distribution repository, use the native Gateway installer above first. Skip this step if Docker is already installed.
+
+```sh
+sudo matsurify run apt-get update
+sudo matsurify run apt-get install -y docker.io
+sudo systemctl enable --now docker
+```
+
+For all APT commands, run `sudo matsurify apt on` once. Undo this with `sudo matsurify apt off`.
+
+![Testing the proxy and using APT in the server terminal](docs/terminal-apt.png)
+
+### Pull Docker images
+
+The Docker daemon downloads images. **Switching this setting on or off restarts Docker** and may interrupt other containers. Choose an appropriate maintenance window on production servers.
+
+```sh
+sudo matsurify docker-proxy on
+sudo docker pull hello-world
+```
+
+To remove the Docker proxy setting, run the following.
+
+```sh
+sudo matsurify docker-proxy off
+```
+
+![Enabling the Docker proxy, pulling an image and turning it off](docs/terminal-docker.png)
+
+This applies to the system Docker service. Programs running inside containers have their own network settings. See [connecting from another container](docs/guide.md#auth).
+
+<a id="flutter"></a>
+## Install Flutter and fetch dependencies
+
+To install the SDK in your home directory on Linux, run these commands in order. If Flutter is already installed, skip to `pub get`.
+
+```sh
+sudo matsurify run apt-get update
+sudo matsurify run apt-get install -y git curl unzip xz-utils zip libglu1-mesa
+matsurify run git clone --depth 1 --branch stable https://github.com/flutter/flutter.git "$HOME/flutter"
+export PATH="$HOME/flutter/bin:$PATH"
+matsurify run flutter --version
+```
+
+In the project directory containing `pubspec.yaml`, run the following.
+
+```sh
+matsurify run flutter pub get
+```
+
+![Flutter SDK version and successful package download](docs/terminal-flutter.png)
+
+Run the `export PATH` line again in new terminals or add it to `~/.bashrc`. Android builds also need the Android SDK and related tools.
+
+<a id="remove"></a>
+## Change your subscription or remove Gateway
+
+| Task | Command |
+| --- | --- |
+| Replace the link using a hidden prompt | `sudo matsurify set-link` |
+| Delete the saved link and disconnect | `sudo matsurify clear-link` |
+| Check status and logs | `sudo matsurify status` and `sudo matsurify logs` |
+| Restart Gateway | `sudo matsurify restart` |
+| Remove the APT proxy | `sudo matsurify apt off` |
+| Remove the Docker proxy and restart Docker | `sudo matsurify docker-proxy off` |
+| Uninstall and keep settings and subscription for reinstall | `sudo matsurify uninstall` |
+| Uninstall and delete settings, credentials and saved subscription | `sudo matsurify uninstall --purge` |
+
+Turn off persistent proxy settings before removing the subscription or app. For complete removal, choose `--purge` directly. If you supplied a separate input file, you retain that file. Removing the link does not cancel your subscription.
+
+<a id="apps"></a>
+## Proxy addresses for server apps
+
+| Type | Host | Port | Full URL |
+| --- | --- | --- | --- |
+| HTTP and HTTPS | `127.0.0.1` | `8080` | `http://127.0.0.1:8080` |
+| SOCKS5 | `127.0.0.1` | `1080` | `socks5h://127.0.0.1:1080` |
+
+The one-line installs default to local access without a proxy password. On shared servers, set [proxy credentials](docs/guide.md#configuration). Port `9090` is for administration.
 
 ```sh
 curl -sS -x http://127.0.0.1:8080 -o /dev/null -w '%{http_code}\n' https://example.com
 curl -sS -x socks5h://127.0.0.1:1080 -o /dev/null -w '%{http_code}\n' https://example.com
 ```
 
-![Both curl requests return HTTP 200](docs/terminal-curl.png)
-
-<a id="apps"></a>
-## Connect an app
-
-Open your app’s **Network** or **Proxy** settings and choose manual setup. If you see one field, paste the full URL. If you see separate fields, use the type, host and port.
-
-| Type | Host | Port | Full URL |
-| --- | --- | --- | --- |
-| HTTP | `127.0.0.1` | `8080` | `http://127.0.0.1:8080` |
-| SOCKS5 | `127.0.0.1` | `1080` | `socks5h://127.0.0.1:1080` |
-
-For example, in **Firefox** go to `Settings → Network Settings → Settings → Manual proxy configuration`. Enter `127.0.0.1` under **SOCKS Host** and `1080` under **Port**. Select **SOCKS v5** and **Proxy DNS when using SOCKS v5**.
-
-The same `http://127.0.0.1:8080` address works for HTTPS sites. If the app doesn’t accept `socks5h://`, select SOCKS5 and enter the host and port separately.
-
-Leave the proxy login blank for the default Linux install. **Port 9090 and the panel password are for administration only.** Docker and Kubernetes users need the [separate proxy login](docs/guide.md#auth).
+![Both HTTP and SOCKS5 return 200](docs/terminal-curl.png)
 
 ## Use the proxy in your code
 
-Run these examples on your server or on the laptop connected over SSH. Each should print `200`. Then replace `https://example.com` with your API URL. Keep the subscription link in the panel.
+Run the examples on the same server. Each should print `200`. Then replace `https://example.com` with your API URL. Keep the subscription link out of your code.
 
 ### Python
 
@@ -82,7 +175,7 @@ Run these commands in a new folder to install Requests for this project.
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-python3 -m pip install "requests[socks]"
+matsurify run python3 -m pip install "requests[socks]"
 ```
 
 Save this as [check.py](examples/check.py).
@@ -122,7 +215,7 @@ console.log(response.status)
 HTTPS_PROXY=http://127.0.0.1:8080 node --use-env-proxy check.mjs
 ```
 
-If your Node app uses `fetch`, replace `check.mjs` with your app’s entry file. To proxy just one request, try the [ProxyAgent example](examples/proxy.mjs). Run `npm install undici@7` and then `node proxy.mjs`.
+If your Node app uses `fetch`, replace `check.mjs` with your app’s entry file. To proxy just one request, try the [ProxyAgent example](examples/proxy.mjs). Run `matsurify run npm install undici@7` and then `node proxy.mjs`.
 
 ### Go
 
@@ -160,6 +253,29 @@ func main() {
 
 ![Python, Node.js and Go examples returning 200 in the terminal](docs/terminal-code.png)
 
+<a id="panel"></a>
+## Optional web panel
+
+To view quota, change countries or test download speed, run `sudo matsurify credentials` on the server. If your browser is on a different device, run this command on that device with your SSH login.
+
+```sh
+ssh -N -L 9090:127.0.0.1:9090 user@server
+```
+
+Open the full `Panel` URL with its random path and trailing slash. If you already supplied a link during installation, skip the subscription step. Gateway keeps running on the server after you close SSH.
+
+1. Sign in with the username and password printed by the installer.
+2. Under **Subscription**, click **Manage**. Paste your link from [@Matsurify_Bot](https://t.me/Matsurify_Bot) and click **Save changes**. Only `https://sub.matsurify.com/<token>` links work. Use your own link in place of the demo.
+
+<p>
+  <img src="docs/login-en.png" width="46%" alt="Sign in with the generated username and password">
+  <img src="docs/subscription-en.png" width="46%" alt="Paste a Matsurify subscription URL and save changes">
+</p>
+
+When a server shows **Active**, you’re ready. In this example, Frankfurt handles requests and Amsterdam is available as a backup. The panel screenshots use sample data.
+
+![Dashboard showing the active server, remaining data, latency and speed tests](docs/dashboard-en.png)
+
 ## Troubleshooting
 
 | What happened? | Try this first |
@@ -167,7 +283,7 @@ func main() {
 | The panel won’t open or shows `404` | Copy the entire `Panel` URL with its random path. Check that the SSH terminal is still open. |
 | No server is active | Click **Sync subscription**, then **Check latency**. Check your expiry date. |
 | You see `407` | Enter your **proxy** username and password. |
-| You see `Connection refused` | Run `systemctl is-active matsurify-gateway` on the server. You should see `active`. |
+| You see `Connection refused` | Run `sudo matsurify status` on the server. Look for `active` or `running`. |
 
 ## Choose a country
 
