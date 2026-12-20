@@ -4,7 +4,7 @@
 
 [آفلاین](#نصب-آفلاین) · [داکر](#داکر) · [کوبرنتیز](#کوبرنتیز) · [متغیرهای محیطی](#تنظیمات-محیطی) · [دامنه](#دامنه-و-گواهی-https)
 
-فقط یکی از روش‌های نصب را انتخاب کنید. بعد از نصب یک‌خطی، به [راهنمای شروع](../README.fa.md) برگردید. در روش دستی، Compose یا کوبرنتیز لینک را در پنل بدهید.
+فقط یکی از روش‌های نصب را انتخاب کنید. بعد از نصب یک‌خطی، به [راهنمای شروع](../README.fa.md) برگردید. در روش دستی، Compose یا کوبرنتیز لینک را در پنل بدهید. هر لینک امن HTTPS پذیرفته می‌شود. برای سازگاری بهتر، اشتراک‌های متسوریفای پیشنهاد می‌شوند. نبود اطلاعات حجم یا انقضا نامشخص نمایش داده می‌شود و جلوی اتصال را نمی‌گیرد.
 
 ## نصب بدون ورود به پنل
 
@@ -51,15 +51,15 @@ grep '  matsurify-gateway-linux-amd64.tar.gz$' SHA256SUMS | sha256sum -c - && ta
 برای نصب آفلاین، ابتدا روی دستگاه متصل با همان معماری، ایمیج را آماده کنید.
 
 ```sh
-docker pull ghcr.io/matsurify-vpn/matsurify-gateway:v0.2.0
-docker save ghcr.io/matsurify-vpn/matsurify-gateway:v0.2.0 | gzip > gateway.tar.gz
+docker pull ghcr.io/matsurify-vpn/matsurify-gateway:v0.2.1
+docker save ghcr.io/matsurify-vpn/matsurify-gateway:v0.2.1 | gzip > gateway.tar.gz
 ```
 
 فایل را همراه `install.sh` همان نسخه به سرور منتقل کنید و اجرا کنید.
 
 ```sh
 sudo docker load -i gateway.tar.gz
-sudo env GATEWAY_IMAGE=ghcr.io/matsurify-vpn/matsurify-gateway:v0.2.0 sh install.sh --docker --ask
+sudo env GATEWAY_IMAGE=ghcr.io/matsurify-vpn/matsurify-gateway:v0.2.1 sh install.sh --docker --ask
 ```
 
 ### اجرای دستی یا Compose
@@ -204,6 +204,6 @@ sudo matsurify logs
 
 ## ساخت و انتشار
 
-به Go نسخهٔ 1.26.12 یا بالاتر، curl، unzip و sha256sum نیاز دارید. متغیر `TEST_XRAY` را روی مسیر کامل Xray بگذارید و `go test -race ./...` را اجرا کنید. با `VERSION=v0.2.0 scripts/package-all.sh` بسته‌های پنج معماری و فایل بررسی صحت ساخته می‌شوند. [گیت‌هاب اکشنز](../.github/workflows/release.yml) تغییرات را تست می‌کند و برای تگ‌هایی مانند `v0.2.0` آرشیوها، ایمیج سه‌معماری و نسخهٔ گیت‌هاب می‌سازد. ایمیج در GHCR عمومی است.
+به Go نسخهٔ 1.26.12 یا بالاتر، curl، unzip و sha256sum نیاز دارید. متغیر `TEST_XRAY` را روی مسیر کامل Xray بگذارید و `go test -race ./...` را اجرا کنید. با `VERSION=v0.2.1 scripts/package-all.sh` بسته‌های پنج معماری و فایل بررسی صحت ساخته می‌شوند. [گیت‌هاب اکشنز](../.github/workflows/release.yml) تغییرات را تست می‌کند و برای تگ‌هایی مانند `v0.2.1` آرشیوها، ایمیج سه‌معماری و نسخهٔ گیت‌هاب می‌سازد. ایمیج در GHCR عمومی است.
 
 کد اصلی با مجوز [MIT](../LICENSE) منتشر می‌شود. هستهٔ Xray بدون تغییر و با مجوز خودش توزیع می‌شود. [سورس Xray](https://github.com/XTLS/Xray-core/tree/v26.11.9) و [اطلاعات مجوزها](../NOTICE) را ببینید.

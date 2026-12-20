@@ -49,7 +49,8 @@ if [ -n "$link" ]; then
   [ "$(printf '%s' "$link" | wc -l)" -eq 0 ] || fail 'Use one subscription per file'
   # Keep credentials and fragments out of the config. The gateway performs
   # the final URL parse and accepts any HTTPS provider endpoint.
-  printf '%s\n' "$link" | LC_ALL=C grep -Eq '^https://[^/@?#[:space:]]+([/?][^#[:space:]]*)?$' ||
+  [ "$(printf '%s' "$link" | wc -c)" -le 4096 ] || fail 'Subscription URL exceeds 4096 bytes'
+  printf '%s\n' "$link" | LC_ALL=C grep -Eiq '^https://[^/@?#[:space:][:cntrl:]]+([/?][^#[:space:][:cntrl:]]*)?$' ||
     fail 'Expected a valid HTTPS subscription URL'
 fi
 case "$(uname -m)" in

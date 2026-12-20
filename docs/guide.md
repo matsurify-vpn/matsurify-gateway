@@ -4,7 +4,7 @@
 
 [Offline](#offline-installation) · [Docker](#docker) · [Kubernetes](#kubernetes) · [Configuration](#configuration) · [HTTPS](#domain-and-https)
 
-Pick one installation method. Return to the [quick start](../README.md) to test the one-line install. With manual Docker, standalone or Kubernetes, add the subscription in the panel.
+Pick one installation method. Return to the [quick start](../README.md) to test the one-line install. With manual Docker, standalone or Kubernetes, add the subscription in the panel. Any safe HTTPS subscription URL is accepted. Matsurify subscriptions are recommended for the best tested compatibility. Missing quota or expiry metadata is treated as unavailable and does not stop routing.
 
 ## Install without the panel
 
@@ -49,15 +49,15 @@ The one-line `--docker` installation uses the local system Docker daemon on Linu
 For an offline installation, prepare an image on a connected machine with the same CPU architecture.
 
 ```sh
-docker pull ghcr.io/matsurify-vpn/matsurify-gateway:v0.2.0
-docker save ghcr.io/matsurify-vpn/matsurify-gateway:v0.2.0 | gzip > gateway.tar.gz
+docker pull ghcr.io/matsurify-vpn/matsurify-gateway:v0.2.1
+docker save ghcr.io/matsurify-vpn/matsurify-gateway:v0.2.1 | gzip > gateway.tar.gz
 ```
 
 Copy it and the matching release’s `install.sh` to the server and run these commands.
 
 ```sh
 sudo docker load -i gateway.tar.gz
-sudo env GATEWAY_IMAGE=ghcr.io/matsurify-vpn/matsurify-gateway:v0.2.0 sh install.sh --docker --ask
+sudo env GATEWAY_IMAGE=ghcr.io/matsurify-vpn/matsurify-gateway:v0.2.1 sh install.sh --docker --ask
 ```
 
 ### Manual Docker or Compose
@@ -192,6 +192,6 @@ If no server becomes active, check the event log, expiry, server clock, DNS, acc
 
 ## Development and releases
 
-Use Go 1.26.12 or newer, curl, unzip and sha256sum. Run `go test -race ./...` with `TEST_XRAY` set to an absolute Xray executable for local VLESS integration tests. Run `VERSION=v0.2.0 scripts/package-all.sh` to create the five bundles and checksums. The [workflow](../.github/workflows/release.yml) tests pushes and pull requests. A version tag such as `v0.2.0` builds the archives, publishes a three-platform GHCR image and creates a GitHub Release. The GHCR image is public.
+Use Go 1.26.12 or newer, curl, unzip and sha256sum. Run `go test -race ./...` with `TEST_XRAY` set to an absolute Xray executable for local VLESS integration tests. Run `VERSION=v0.2.1 scripts/package-all.sh` to create the five bundles and checksums. The [workflow](../.github/workflows/release.yml) tests pushes and pull requests. A version tag such as `v0.2.1` builds the archives, publishes a three-platform GHCR image and creates a GitHub Release. The GHCR image is public.
 
 Gateway code is [MIT](../LICENSE). The bundled unmodified Xray-core binary has its own license and [source](https://github.com/XTLS/Xray-core/tree/v26.11.9). See [NOTICE](../NOTICE).

@@ -28,31 +28,31 @@ type node struct {
 	outbound            object
 	httpPort, socksPort int
 }
-type quota struct{ Upload, Download, Total, Expire int64 }
+type quota struct {
+	Upload, Download, Total, Expire int64
+	UsageKnown                      bool
+}
 type feed struct {
 	Nodes   []node
 	Quota   quota
 	Skipped int
 }
 
-// validSubscriptionURL accepts any safe HTTPS subscription endpoint. Matsurify
-// links are the recommended choice, while other providers can be used when
-// their response contains a format supported by the gateway.
+const maxSubscriptionURL = 4096
+
 func validSubscriptionURL(link string) bool {
-	if link == "" || len(link) > 4096 || strings.TrimSpace(link) != link {
+	if len(link) > maxSubscriptionURL || strings.ContainsAny(link, " #") {
 		return false
-	}
-	for _, r := range link {
-		if r < 0x20 || r == 0x7f {
-			return false
-		}
 	}
 	u, err := url.Parse(link)
-	if err != nil || !strings.EqualFold(u.Scheme, "https") || u.Host == "" || u.Hostname() == "" {
+	if err != nil || !strings.EqualFold(u.Scheme, "https") || u.Hostname() == "" || u.User != nil || u.Fragment != "" || u.Opaque != "" || strings.HasSuffix(u.Host, ":") {
 		return false
 	}
-	if u.User != nil || u.Fragment != "" || u.Opaque != "" {
-		return false
+	if port := u.Port(); port != "" {
+		n, err := strconv.ParseUint(port, 10, 16)
+		if err != nil || n == 0 {
+			return false
+		}
 	}
 	return true
 }
@@ -65,7 +65,10 @@ func fetch(link string) (feed, error) {
 		return f, errors.New("invalid HTTPS subscription URL")
 	}
 	client := http.Client{Timeout: 20 * time.Second, CheckRedirect: noRedirect}
-	req, _ := http.NewRequest("GET", link, nil)
+	req, err := http.NewRequest("GET", link, nil)
+	if err != nil {
+		return f, errors.New("invalid HTTPS subscription URL")
+	}
 	req.Header.Set("User-Agent", "v2rayNG/1.10.0 MatsurifyGateway")
 	res, err := client.Do(req)
 	if err != nil {
@@ -88,6 +91,8 @@ func fetch(link string) (feed, error) {
 	return f, nil
 }
 func parseQuota(s string) (q quota) {
+	// A missing counter cannot be treated as zero when calculating remaining data.
+	var upload, download bool
 	for _, field := range strings.Split(s, ";") {
 		k, v, _ := strings.Cut(strings.TrimSpace(field), "=")
 		n, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64)
@@ -96,15 +101,18 @@ func parseQuota(s string) (q quota) {
 		}
 		switch strings.ToLower(strings.TrimSpace(k)) {
 		case "upload":
-			q.Upload = n
+			q.Upload, upload = n, true
 		case "download":
-			q.Download = n
+			q.Download, download = n, true
 		case "total":
 			q.Total = n
 		case "expire":
-			q.Expire = n
+			if n <= 253402300799 { // Last Unix second in year 9999.
+				q.Expire = n
+			}
 		}
 	}
+	q.UsageKnown = upload && download
 	return
 }
 func decode(s string) string {

@@ -31,7 +31,7 @@ func TestSubscription(t *testing.T) {
 		t.Fatal("oversized URL accepted")
 	}
 	q := parseQuota("upload= 25; download=123;total=500 ;expire=1000")
-	if q != (quota{25, 123, 500, 1000}) {
+	if q != (quota{Upload: 25, Download: 123, Total: 500, Expire: 1000, UsageKnown: true}) {
 		t.Fatal(q)
 	}
 	for _, tc := range []struct {
@@ -276,7 +276,7 @@ func TestOfflineLink(t *testing.T) {
 	if err := o.editLink(strings.NewReader(link+"\n"), false); err != nil {
 		t.Fatal(err)
 	}
-	for _, bad := range []string{"", "http://other.invalid/new", "https://provider.example.com/new#fragment", link + "\n" + link, link + strings.Repeat("x", 550)} {
+	for _, bad := range []string{"", "http://other.invalid/new", "https://provider.example.com/new#fragment", link + "\n" + link, link + strings.Repeat("x", 4500)} {
 		if o.editLink(strings.NewReader(bad), false) == nil {
 			t.Error("accepted invalid link")
 		}

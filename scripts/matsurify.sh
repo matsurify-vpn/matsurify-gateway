@@ -78,7 +78,8 @@ change_link() {
     else
       IFS= read -r link || [ -n "$link" ] || fail 'Missing URL'
     fi
-    printf '%s\n' "$link" | LC_ALL=C grep -Eq '^https://[^/@?#[:space:]]+([/?][^#[:space:]]*)?$' ||
+    [ "$(printf '%s' "$link" | wc -c)" -le 4096 ] || fail 'Subscription URL exceeds 4096 bytes'
+    printf '%s\n' "$link" | LC_ALL=C grep -Eiq '^https://[^/@?#[:space:][:cntrl:]]+([/?][^#[:space:][:cntrl:]]*)?$' ||
       fail 'Expected a valid HTTPS subscription URL'
   fi
   if [ "$mode" = docker ]; then

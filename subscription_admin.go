@@ -30,11 +30,11 @@ func (o options) loadSettings() (settings, bool, error) {
 func (o options) editLink(in io.Reader, clear bool) error {
 	var link string
 	if !clear {
-		b, err := io.ReadAll(io.LimitReader(in, 513))
-		if err != nil || len(b) > 512 {
+		b, err := io.ReadAll(io.LimitReader(in, maxSubscriptionURL+3))
+		if err != nil || len(b) > maxSubscriptionURL+2 {
 			return errors.New("cannot read subscription")
 		}
-		link = strings.TrimSpace(string(b))
+		link = strings.TrimSuffix(strings.TrimSuffix(string(b), "\n"), "\r")
 		if !validSubscriptionURL(link) {
 			return errors.New("expected a valid HTTPS subscription URL")
 		}

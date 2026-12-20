@@ -5,12 +5,12 @@ const words = {
  title:['Gateway overview','وضعیت اتصال'],refresh:['Sync subscription','به‌روزرسانی اشتراک'],ping:['Check latency','تست پینگ'],
  subscription:['Subscription','اشتراک'],edit:['Manage','مدیریت'],buy:['Buy or renew on Telegram ↗','خرید یا تمدید از ربات متسوریفای ↗'],
  nodes:['Servers','سرورها'],name:['Location & name','موقعیت و نام'],protocol:['Protocol','پروتکل'],status:['Status','وضعیت'],latency:['Latency','پینگ'],speed:['Download','سرعت دانلود'],route:['Routing','مسیریابی'],log:['Activity','رویدادها'],
- link:['HTTPS subscription URL','لینک اشتراک HTTPS'],privacy:['Matsurify subscriptions are recommended. Other HTTPS providers work when their format is supported.','اشتراک‌های متسوریفای پیشنهاد می‌شوند. لینک HTTPS سرویس‌های دیگر هم در صورت پشتیبانی از قالبشان کار می‌کند.'],
+ link:['HTTPS subscription URL','لینک اشتراک HTTPS'],privacy:['Use a direct HTTPS link from any trusted provider. We recommend Matsurify for best compatibility.','لینک مستقیم HTTPS هر سرویس‌دهندهٔ مطمئنی را وارد کنید. برای سازگاری بهتر، کانفیگ‌های متسوریفای را پیشنهاد می‌کنیم.'],
  remove:['Disconnect and remove subscription','قطع اتصال و حذف اشتراک'],policy:['Routing policy','روش انتخاب مسیر'],locations:['Country codes in order','کد کشورها به ترتیب اولویت'],node:['Server','سرور'],
  fastest:['Lowest latency','کمترین پینگ'],first:['First available','اولین سرور در دسترس'],prefer:['Prefer locations','اولویت کشورها'],only:['Only selected locations','فقط کشورهای انتخابی'],pin:['Pin one server','فقط یک سرور'],
  strict:['Disconnect if no allowed server responds.','اگر سرور مجاز وصل نشود، اتصال قطع می‌شود.'],fallback:['Use another location if necessary.','اگر لازم شد از کشور دیگری استفاده می‌شود.'],
  keep:['Leave fields blank to keep saved credentials.','برای حفظ مقادیر قبلی، فیلدها را خالی بگذارید.'],removeBot:['Disable Telegram','غیرفعال کردن تلگرام'],removeHook:['Disable webhook','غیرفعال کردن وبهوک'],test:['Test saved channels','تست کانال‌های ذخیره‌شده'],save:['Save changes','ذخیره تغییرات'],
- active:['Active','فعال'],online:['Available','در دسترس'],offline:['Unavailable','قطع'],connected:['Connected','متصل'],down:['Disconnected','قطع اتصال'],waiting:['Checking servers…','در حال بررسی سرورها…'],start:['Add a subscription','افزودن اشتراک'],empty:['Use Manage to add your Matsurify link.','از بخش مدیریت، لینک اشتراک را وارد کنید.'],
+ active:['Active','فعال'],online:['Available','در دسترس'],offline:['Unavailable','قطع'],connected:['Connected','متصل'],down:['Disconnected','قطع اتصال'],waiting:['Checking servers…','در حال بررسی سرورها…'],start:['Add a subscription','افزودن اشتراک'],empty:['Use Manage to add your subscription URL.','از بخش مدیریت، لینک اشتراک را وارد کنید.'],
  left:['remaining','باقی‌مانده'],total:['Total','کل حجم'],expires:['Expires','انقضا'],unknown:['Quota unavailable','حجم نامشخص'],checked:['Last check','آخرین بررسی'],skipped:['skipped','رد شده'],auth:['Proxy login required','نیاز به رمز پروکسی'],local:['Local access','دسترسی محلی'],use:['Pin','انتخاب'],auto:['Unpin','لغو اجبار'],run:['Test','تست'],confirm:['Download up to 4 MiB through this server?','برای تست سرعت تا ۴ مگابایت دانلود شود؟'],saved:['Saved','ذخیره شد'],copy:['Copied','کپی شد'],sent:['Test queued','تست در صف قرار گرفت'],enabled:['Enabled','فعال'],none:['None','هیچ‌کدام'],failed:['Panel unreachable','دسترسی به پنل ممکن نیست'],bad:['Invalid credentials','اطلاعات ورود صحیح نیست']
 }
 let fa=(localStorage.language || navigator.language).startsWith('fa'), state, timer
@@ -77,9 +77,12 @@ function render(){
  text('active',n?n.Name:t(!s.HasLink?'start':s.Busy?'waiting':'down'))
  text('metrics',n?n.Protocol.toUpperCase()+' · '+n.Latency+' ms · '+n.Location:s.HasLink?'—':t('empty'))
  text('rule',t(s.Policy.Mode)+(['prefer','only'].includes(s.Policy.Mode)?' · '+s.Policy.Locations.join(', '):'')+'  ▾')
+ const known=q.Total>0 && q.UsageKnown
  const left=Math.max(0,q.Total-q.Upload-q.Download)
- text('left',q.Total?gb(left)+' '+t('left'):t('unknown'))
- document.querySelector('progress').value=q.Total?100*left/q.Total:0
+ text('left',known?gb(left)+' '+t('left'):t('unknown'))
+ const bar=document.querySelector('progress')
+ bar.hidden=!known
+ bar.value=known?100*left/q.Total:0
  text('total',q.Total?t('total')+' '+gb(q.Total):'—')
  text('expiry',q.Expire?t('expires')+' '+new Date(1000*q.Expire).toLocaleDateString(fa?'fa-IR':'en-GB'):'—')
  for(const [id,port] of [['http',s.HTTP],['socks',s.SOCKS]]){
