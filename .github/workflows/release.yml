@@ -23,6 +23,7 @@ jobs:
           node --check web/app.js
           docker compose config --quiet
           shellcheck -s sh scripts/*.sh install.sh
+          scripts/test-helper.sh
 
   package:
     needs: test

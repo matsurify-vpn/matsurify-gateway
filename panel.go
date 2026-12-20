@@ -46,7 +46,7 @@ func (a *app) handler() http.Handler {
 			http.NotFound(w, r)
 			return
 		}
-		if path == "" || path == "app.js" || path == "style.css" || path == "mark.svg" {
+		if path == "" || path == "app.js" || path == "style.css" || path == "mark.svg" || path == "vazirmatn.woff2" {
 			files.ServeHTTP(w, r)
 			return
 		}

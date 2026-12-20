@@ -19,6 +19,7 @@ COPY --from=build --chown=65532:65532 /data /data
 COPY --from=build /gateway /usr/bin/matsurify-gateway
 COPY --from=core /out/xray /usr/bin/xray
 COPY --from=core /out/LICENSE.xray /licenses/
+COPY scripts/matsurify.sh /usr/local/bin/matsurify
 COPY LICENSE NOTICE /licenses/
 COPY licenses/ /licenses/deps/
 ENV PRINT_ACCESS=false DATA_DIR=/data XRAY_BIN=/usr/bin/xray WEB_BIND=0.0.0.0 PROXY_BIND=0.0.0.0

@@ -2,7 +2,7 @@ services:
   gateway:
     image: ghcr.io/matsurify-vpn/matsurify-gateway:latest
     build: .
-    restart: unless-stopped
+    restart: always
     ports:
       - "127.0.0.1:9090:9090"
       - "127.0.0.1:8080:8080"

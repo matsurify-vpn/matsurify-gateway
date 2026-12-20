@@ -226,18 +226,14 @@ func initApp(o options) (*app, error) {
 		o.User = c.ProxyUser
 		o.Pass = c.ProxyPass
 	}
-	s := settings{Policy: policy{Mode: env("MODE", "fastest"), Pinned: os.Getenv("PINNED")}, Link: os.Getenv("SUB_URL"), TelegramToken: os.Getenv("TELEGRAM_TOKEN"), ChatID: os.Getenv("TELEGRAM_CHAT_ID"), Webhook: os.Getenv("WEBHOOK_URL")}
-	if loc := os.Getenv("LOCATIONS"); loc != "" {
-		s.Policy.Locations = strings.Split(loc, ",")
-	}
-	readErr := o.read("settings.json", &s)
-	if err := readErr; err != nil && !errors.Is(err, os.ErrNotExist) {
+	s, newSettings, err := o.loadSettings()
+	if err != nil {
 		return nil, err
 	}
 	if err := s.validate(); err != nil {
 		return nil, err
 	}
-	if readErr != nil {
+	if newSettings {
 		if err := o.write("settings.json", s); err != nil {
 			return nil, err
 		}
@@ -268,12 +264,23 @@ func (a *app) printAccess() {
 }
 
 func main() {
-	if len(os.Args) > 1 && os.Args[1] != "credentials" && os.Args[1] != "version" {
-		log.Fatal("Usage: matsurify-gateway [version|credentials]")
-	}
-	if len(os.Args) > 1 && os.Args[1] == "version" {
-		fmt.Println(version)
-		return
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "version":
+			fmt.Println(version)
+			return
+		case "set-link", "clear-link":
+			if len(os.Args) != 2 {
+				log.Fatal("read the subscription on stdin")
+			}
+			if err := loadOptions().editLink(os.Stdin, os.Args[1] == "clear-link"); err != nil {
+				log.Fatal(err)
+			}
+			return
+		case "credentials":
+		default:
+			log.Fatal("Usage: matsurify-gateway [version|credentials|set-link|clear-link]")
+		}
 	}
 	o := loadOptions()
 	a, err := initApp(o)

@@ -243,3 +243,40 @@ func TestFetchRedirectAndHeader(t *testing.T) {
 		t.Fatal("unexpected subscription")
 	}
 }
+
+func TestOfflineLink(t *testing.T) {
+	o := options{Dir: t.TempDir()}
+	t.Setenv("SUB_URL", "https://sub.matsurify.com/seed")
+	t.Setenv("MODE", "only")
+	t.Setenv("LOCATIONS", "DE,NL")
+	t.Setenv("WEBHOOK_URL", "https://example.com/events")
+	const link = "https://sub.matsurify.com/new"
+	if err := o.editLink(strings.NewReader(link+"\n"), false); err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []string{"", "https://other.invalid/new", link + "\n" + link, link + strings.Repeat("x", 550)} {
+		if o.editLink(strings.NewReader(bad), false) == nil {
+			t.Error("accepted invalid link")
+		}
+	}
+	s, first, err := o.loadSettings()
+	if err != nil || first || s.Link != link || len(s.Policy.Locations) != 2 || s.Webhook == "" {
+		t.Fatal("lost saved settings")
+	}
+	if err := o.editLink(nil, true); err != nil {
+		t.Fatal(err)
+	}
+	s, _, err = o.loadSettings()
+	if err != nil || s.Link != "" || s.Policy.Mode != "only" || s.Webhook == "" {
+		t.Fatal("subscription survived or other settings lost")
+	}
+}
+func TestEmbeddedFont(t *testing.T) {
+	a := app{creds: credentials{Path: "/example/"}}
+	r := httptest.NewRequest("GET", "/example/vazirmatn.woff2", nil)
+	res := httptest.NewRecorder()
+	a.handler().ServeHTTP(res, r)
+	if res.Code != 200 || !bytes.HasPrefix(res.Body.Bytes(), []byte("wOF2")) {
+		t.Fatal("missing web font")
+	}
+}

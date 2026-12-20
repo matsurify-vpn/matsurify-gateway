@@ -13,7 +13,7 @@ WorkingDirectory=/var/lib/matsurify-gateway
 Environment=PRINT_ACCESS=false DATA_DIR=/var/lib/matsurify-gateway XRAY_BIN=/opt/matsurify-gateway/xray
 EnvironmentFile=/etc/matsurify-gateway.env
 ExecStart=/opt/matsurify-gateway/matsurify-gateway
-Restart=on-failure
+Restart=always
 RestartSec=5
 NoNewPrivileges=yes
 ProtectSystem=strict
