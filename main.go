@@ -164,8 +164,8 @@ var country = regexp.MustCompile(`^([A-Z]{2}|OTHER)$`)
 var botToken = regexp.MustCompile(`^[0-9]+:[a-zA-Z0-9_-]+$`)
 
 func (s *settings) validate() error {
-	if s.Link != "" && !subscription.MatchString(s.Link) {
-		return errors.New("use https://sub.matsurify.com/<token>")
+	if s.Link != "" && !validSubscriptionURL(s.Link) {
+		return errors.New("use a valid HTTPS subscription URL")
 	}
 	switch s.Policy.Mode {
 	case "fastest", "first":

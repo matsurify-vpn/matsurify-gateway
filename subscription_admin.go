@@ -35,8 +35,8 @@ func (o options) editLink(in io.Reader, clear bool) error {
 			return errors.New("cannot read subscription")
 		}
 		link = strings.TrimSpace(string(b))
-		if !subscription.MatchString(link) {
-			return errors.New("expected https://sub.matsurify.com/<token>")
+		if !validSubscriptionURL(link) {
+			return errors.New("expected a valid HTTPS subscription URL")
 		}
 	}
 	if err := os.MkdirAll(o.Dir, 0700); err != nil {

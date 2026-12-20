@@ -69,7 +69,7 @@ change_link() {
       saved=$(stty -g)
       trap 'stty "$saved"' EXIT
       trap 'exit 1' INT TERM HUP
-      printf 'Matsurify subscription URL (hidden): ' >&2
+      printf 'HTTPS subscription URL (hidden): ' >&2
       stty -echo
       IFS= read -r link || [ -n "$link" ] || fail 'Missing URL'
       stty "$saved"
@@ -78,8 +78,8 @@ change_link() {
     else
       IFS= read -r link || [ -n "$link" ] || fail 'Missing URL'
     fi
-    printf '%s\n' "$link" | LC_ALL=C grep -Eq '^https://sub\.matsurify\.com/[a-zA-Z0-9_-]{1,256}$' ||
-      fail 'Expected https://sub.matsurify.com/<token>'
+    printf '%s\n' "$link" | LC_ALL=C grep -Eq '^https://[^/@?#[:space:]]+([/?][^#[:space:]]*)?$' ||
+      fail 'Expected a valid HTTPS subscription URL'
   fi
   if [ "$mode" = docker ]; then
     container_check

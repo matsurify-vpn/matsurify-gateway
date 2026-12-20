@@ -35,14 +35,34 @@ type feed struct {
 	Skipped int
 }
 
-var subscription = regexp.MustCompile(`^https://sub\.matsurify\.com/[a-zA-Z0-9_-]{1,256}$`)
+// validSubscriptionURL accepts any safe HTTPS subscription endpoint. Matsurify
+// links are the recommended choice, while other providers can be used when
+// their response contains a format supported by the gateway.
+func validSubscriptionURL(link string) bool {
+	if link == "" || len(link) > 4096 || strings.TrimSpace(link) != link {
+		return false
+	}
+	for _, r := range link {
+		if r < 0x20 || r == 0x7f {
+			return false
+		}
+	}
+	u, err := url.Parse(link)
+	if err != nil || !strings.EqualFold(u.Scheme, "https") || u.Host == "" || u.Hostname() == "" {
+		return false
+	}
+	if u.User != nil || u.Fragment != "" || u.Opaque != "" {
+		return false
+	}
+	return true
+}
 
 func noRedirect(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 
 func fetch(link string) (feed, error) {
 	var f feed
-	if !subscription.MatchString(link) {
-		return f, errors.New("invalid Matsurify URL")
+	if !validSubscriptionURL(link) {
+		return f, errors.New("invalid HTTPS subscription URL")
 	}
 	client := http.Client{Timeout: 20 * time.Second, CheckRedirect: noRedirect}
 	req, _ := http.NewRequest("GET", link, nil)

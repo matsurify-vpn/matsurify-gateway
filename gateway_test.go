@@ -17,17 +17,36 @@ import (
 )
 
 func TestSubscription(t *testing.T) {
-	for _, s := range []string{"http://sub.matsurify.com/id", "https://sub.matsurify.com.evil/id", "https://sub.matsurify.com@evil/id", "https://sub.matsurify.com/a/b", "https://sub.matsurify.com/%2f", "https://sub.matsurify.com/id?a=1", "https://sub.matsurify.com/"} {
-		if subscription.MatchString(s) {
+	for _, s := range []string{"http://sub.matsurify.com/id", "https://", "https://user:pass@example.com/sub", "https://example.com/sub#fragment", " https://example.com/sub", "https://example.com/sub\n"} {
+		if validSubscriptionURL(s) {
 			t.Fatal(s)
 		}
 	}
-	if !subscription.MatchString("https://sub.matsurify.com/abc_XY-1") {
-		t.Fatal("valid URL rejected")
+	for _, s := range []string{"https://sub.matsurify.com/abc_XY-1", "https://provider.example.com/a/b?token=abc", "https://example.net"} {
+		if !validSubscriptionURL(s) {
+			t.Fatal("valid URL rejected:", s)
+		}
+	}
+	if validSubscriptionURL("https://example.com/" + strings.Repeat("a", 4097)) {
+		t.Fatal("oversized URL accepted")
 	}
 	q := parseQuota("upload= 25; download=123;total=500 ;expire=1000")
 	if q != (quota{25, 123, 500, 1000}) {
 		t.Fatal(q)
+	}
+	for _, tc := range []struct {
+		header string
+		want   quota
+	}{
+		{"", quota{}},
+		{"upload=bad", quota{}},
+		{"upload=25", quota{Upload: 25}},
+		{"expire=1700000000", quota{Expire: 1700000000}},
+		{"upload=25;total=0", quota{Upload: 25}},
+	} {
+		if got := parseQuota(tc.header); got != tc.want {
+			t.Fatalf("optional quota %q: got %#v want %#v", tc.header, got, tc.want)
+		}
 	}
 	uri := "vless://test@example.org:443?security=tls&type=ws&path=%2Fa#🇩🇪%20Berlin"
 	f := parseFeed(base64.StdEncoding.EncodeToString([]byte(uri + "\n" + uri + "\nno")))
@@ -79,14 +98,17 @@ func TestPanel(t *testing.T) {
 	if res.Code != 200 || strings.Contains(res.Body.String(), "secret") {
 		t.Fatal("leak")
 	}
-	if request(a.creds.Path+"settings", `{"Link":"https://example.com/a"}`, true).Code != 400 {
+	if request(a.creds.Path+"settings", `{"Link":"http://example.com/a"}`, true).Code != 400 {
 		t.Fatal("accepted invalid link")
 	}
-	if request(a.creds.Path+"settings", `{"Policy":{"Mode":"first"}}`, true).Code != 200 {
-		t.Fatal("save")
+	if res := request(a.creds.Path+"settings", `{"Policy":{"Mode":"first"}}`, true); res.Code != 200 {
+		t.Fatalf("save: %d %s", res.Code, res.Body.String())
+	}
+	if res := request(a.creds.Path+"settings", `{"Link":"https://provider.example.com/a?token=demo"}`, true); res.Code != 200 {
+		t.Fatalf("rejected provider link: %d %s", res.Code, res.Body.String())
 	}
 	b, err := initApp(a.opts)
-	if err != nil || b.creds != a.creds || b.settings.Policy.Mode != "first" {
+	if err != nil || b.creds != a.creds || b.settings.Policy.Mode != "first" || b.settings.Link != "https://provider.example.com/a?token=demo" {
 		t.Fatal("persistence")
 	}
 }
@@ -254,7 +276,7 @@ func TestOfflineLink(t *testing.T) {
 	if err := o.editLink(strings.NewReader(link+"\n"), false); err != nil {
 		t.Fatal(err)
 	}
-	for _, bad := range []string{"", "https://other.invalid/new", link + "\n" + link, link + strings.Repeat("x", 550)} {
+	for _, bad := range []string{"", "http://other.invalid/new", "https://provider.example.com/new#fragment", link + "\n" + link, link + strings.Repeat("x", 550)} {
 		if o.editLink(strings.NewReader(bad), false) == nil {
 			t.Error("accepted invalid link")
 		}

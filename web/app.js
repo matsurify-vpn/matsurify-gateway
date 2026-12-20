@@ -5,7 +5,7 @@ const words = {
  title:['Gateway overview','وضعیت اتصال'],refresh:['Sync subscription','به‌روزرسانی اشتراک'],ping:['Check latency','تست پینگ'],
  subscription:['Subscription','اشتراک'],edit:['Manage','مدیریت'],buy:['Buy or renew on Telegram ↗','خرید یا تمدید از ربات متسوریفای ↗'],
  nodes:['Servers','سرورها'],name:['Location & name','موقعیت و نام'],protocol:['Protocol','پروتکل'],status:['Status','وضعیت'],latency:['Latency','پینگ'],speed:['Download','سرعت دانلود'],route:['Routing','مسیریابی'],log:['Activity','رویدادها'],
- link:['Matsurify subscription URL','لینک اشتراک متسوریفای'],privacy:['Only links from sub.matsurify.com are accepted.','فقط لینک‌های sub.matsurify.com پذیرفته می‌شوند.'],
+ link:['HTTPS subscription URL','لینک اشتراک HTTPS'],privacy:['Matsurify subscriptions are recommended. Other HTTPS providers work when their format is supported.','اشتراک‌های متسوریفای پیشنهاد می‌شوند. لینک HTTPS سرویس‌های دیگر هم در صورت پشتیبانی از قالبشان کار می‌کند.'],
  remove:['Disconnect and remove subscription','قطع اتصال و حذف اشتراک'],policy:['Routing policy','روش انتخاب مسیر'],locations:['Country codes in order','کد کشورها به ترتیب اولویت'],node:['Server','سرور'],
  fastest:['Lowest latency','کمترین پینگ'],first:['First available','اولین سرور در دسترس'],prefer:['Prefer locations','اولویت کشورها'],only:['Only selected locations','فقط کشورهای انتخابی'],pin:['Pin one server','فقط یک سرور'],
  strict:['Disconnect if no allowed server responds.','اگر سرور مجاز وصل نشود، اتصال قطع می‌شود.'],fallback:['Use another location if necessary.','اگر لازم شد از کشور دیگری استفاده می‌شود.'],

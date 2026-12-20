@@ -14,7 +14,7 @@ Run this **on the server**. Use Debian or Ubuntu with `systemd`, `curl` and `sud
 curl -fsSL https://github.com/matsurify-vpn/matsurify-gateway/releases/latest/download/install.sh | sudo sh -s -- --ask
 ```
 
-At the `Matsurify subscription URL` prompt, paste the link from [@Matsurify_Bot](https://t.me/Matsurify_Bot) and press Enter. Input stays hidden. Only links matching `https://sub.matsurify.com/<token>` work. The installer creates a system service and enables automatic startup after reboot.
+At the `HTTPS subscription URL` prompt, paste the link from [@Matsurify_Bot](https://t.me/Matsurify_Bot) and press Enter. Input stays hidden. Any HTTPS subscription URL is accepted. Matsurify links are recommended because the gateway is tested with their formats and routing data. The installer creates a system service and enables automatic startup after reboot. If a provider does not send volume or expiry headers, the gateway keeps working and shows the quota as unavailable.
 
 Save the panel credentials privately. You can do everything below from the server terminal. If GitHub is unreachable, use the [offline install](docs/guide.md#offline-installation).
 
@@ -265,7 +265,7 @@ ssh -N -L 9090:127.0.0.1:9090 user@server
 Open the full `Panel` URL with its random path and trailing slash. If you already supplied a link during installation, skip the subscription step. Gateway keeps running on the server after you close SSH.
 
 1. Sign in with the username and password printed by the installer.
-2. Under **Subscription**, click **Manage**. Paste your link from [@Matsurify_Bot](https://t.me/Matsurify_Bot) and click **Save changes**. Only `https://sub.matsurify.com/<token>` links work. Use your own link in place of the demo.
+2. Under **Subscription**, click **Manage**. Paste your link from [@Matsurify_Bot](https://t.me/Matsurify_Bot) and click **Save changes**. HTTPS subscription URLs are accepted. Matsurify subscriptions are recommended and usually have the best compatibility. Use your own link in place of the demo.
 
 <p>
   <img src="docs/login-en.png" width="46%" alt="Sign in with the generated username and password">

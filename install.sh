@@ -37,7 +37,7 @@ if [ "$ask" = yes ]; then
   saved=$(stty -g </dev/tty) || fail 'Use SUB_URL_FILE without a terminal'
   trap 'stty "$saved" </dev/tty' EXIT
   trap 'exit 1' INT TERM HUP
-  printf 'Matsurify subscription URL (hidden): ' >/dev/tty
+  printf 'HTTPS subscription URL (hidden): ' >/dev/tty
   stty -echo </dev/tty
   IFS= read -r link </dev/tty
   stty "$saved" </dev/tty
@@ -47,8 +47,10 @@ if [ "$ask" = yes ]; then
 fi
 if [ -n "$link" ]; then
   [ "$(printf '%s' "$link" | wc -l)" -eq 0 ] || fail 'Use one subscription per file'
-  printf '%s\n' "$link" | LC_ALL=C grep -Eq '^https://sub\.matsurify\.com/[a-zA-Z0-9_-]{1,256}$' ||
-    fail 'Expected https://sub.matsurify.com/<token>'
+  # Keep credentials and fragments out of the config. The gateway performs
+  # the final URL parse and accepts any HTTPS provider endpoint.
+  printf '%s\n' "$link" | LC_ALL=C grep -Eq '^https://[^/@?#[:space:]]+([/?][^#[:space:]]*)?$' ||
+    fail 'Expected a valid HTTPS subscription URL'
 fi
 case "$(uname -m)" in
   x86_64) arch=amd64 ;;
